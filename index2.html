@@ -1,0 +1,172 @@
+index.html <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Image Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0b1120;color:#e2e8f0;min-height:100vh;padding:20px}
+h1{text-align:center;font-size:22px;margin-bottom:4px;color:#38bdf8}
+.sub{text-align:center;color:#64748b;font-size:12px;margin-bottom:20px}
+.box{background:#0f1a2e;border:1px solid #1e2d45;border-radius:16px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:11px;color:#64748b;margin-bottom:5px;margin-top:12px;text-transform:uppercase}
+textarea,select{width:100%;background:#070d1a;border:1px solid #1e2d45;border-radius:10px;color:#e2e8f0;font-size:14px;padding:11px;outline:none;font-family:inherit}
+textarea{min-height:80px;resize:vertical}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;background:#38bdf8;color:#071525;font-size:15px;font-weight:700;cursor:pointer;margin-top:14px}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.spin-wrap{display:none;text-align:center;padding:28px}
+.spin{width:38px;height:38px;border:3px solid #1e2d45;border-top-color:#38bdf8;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-wrap p{color:#64748b;font-size:13px}
+#img-area{display:none}
+#img-area img{width:100%;border-radius:12px;display:block}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.act{flex:1;min-width:80px;padding:9px;border-radius:10px;border:1px solid #1e2d45;background:#070d1a;color:#e2e8f0;font-size:12px;cursor:pointer;text-align:center;text-decoration:none}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.chip{padding:5px 13px;border-radius:100px;border:1px solid #1e2d45;background:#070d1a;color:#64748b;font-size:12px;cursor:pointer;transition:.2s}
+.chip.on{border-color:#38bdf8;color:#38bdf8;background:rgba(56,189,248,.1)}
+.exs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.ex{padding:6px 13px;border-radius:8px;border:1px solid #1e2d45;background:#070d1a;color:#64748b;font-size:12px;cursor:pointer}
+.err{display:none;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:10px;padding:14px;color:#f87171;font-size:13px;margin-top:12px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>✦ AI Image Generator</h1>
+<p class="sub">Free · Real Images · No API Key</p>
+
+<div class="box">
+  <label>Apna prompt likhein</label>
+  <textarea id="prompt" placeholder="A beautiful sunset over mountains, cinematic, ultra detailed 4K..."></textarea>
+
+  <label>Mood / Style</label>
+  <div class="chips">
+    <span class="chip on" data-v="natural lighting">Natural</span>
+    <span class="chip" data-v="cinematic dramatic lighting">Cinematic</span>
+    <span class="chip" data-v="anime style illustration">Anime</span>
+    <span class="chip" data-v="photorealistic DSLR photography">Realistic</span>
+    <span class="chip" data-v="watercolor painting">Watercolor</span>
+    <span class="chip" data-v="neon cyberpunk">Neon</span>
+    <span class="chip" data-v="fantasy magical art">Fantasy</span>
+    <span class="chip" data-v="3D render octane">3D</span>
+  </div>
+
+  <label>Size</label>
+  <select id="size">
+    <option value="512x512">512 x 512</option>
+    <option value="768x768" selected>768 x 768 (Recommended)</option>
+    <option value="1024x1024">1024 x 1024 (HD)</option>
+    <option value="1024x576">1024 x 576 (Wide)</option>
+    <option value="576x1024">576 x 1024 (Portrait)</option>
+  </select>
+
+  <button class="btn" id="genbtn" onclick="gen()">✦ Generate Image</button>
+</div>
+
+<div class="spin-wrap" id="loader">
+  <div class="spin"></div>
+  <p>Image ban rahi hai... thoda wait karein 🙏</p>
+</div>
+
+<div class="err" id="err"></div>
+
+<div id="img-area">
+  <div class="box">
+    <img id="out-img" alt="Generated Image"/>
+    <div class="acts">
+      <a id="dl" class="act" href="#" target="_blank">⬇ Open & Save</a>
+      <button class="act" onclick="gen()">↺ Regenerate</button>
+      <button class="act" onclick="newImg()">✦ New Image</button>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <p style="font-size:12px;color:#94a3b8;margin-bottom:2px">⚡ Quick Examples — tap to use</p>
+  <div class="exs">
+    <span class="ex" onclick="setP('A majestic lion in African savanna, golden hour lighting, cinematic 4K')">🦁 Lion</span>
+    <span class="ex" onclick="setP('Futuristic Tokyo at night, neon lights, rain reflections, cyberpunk')">🌆 Cyber City</span>
+    <span class="ex" onclick="setP('Beautiful Indian bride in red lehenga with golden jewelry, studio lighting, ultra detailed')">👰 Bride</span>
+    <span class="ex" onclick="setP('Colorful galaxy nebula with stars and planets, deep space, ultra detailed 8K')">🌌 Galaxy</span>
+    <span class="ex" onclick="setP('Cute orange cat sitting on window sill, rainy day outside, soft bokeh')">🐱 Cat</span>
+    <span class="ex" onclick="setP('Snow mountain landscape with aurora borealis in night sky, 8K ultra HD')">🏔 Aurora</span>
+    <span class="ex" onclick="setP('Aesthetic coffee shop interior, warm lighting, cozy vibes, photography')">☕ Cafe</span>
+    <span class="ex" onclick="setP('Underwater ocean world with colorful coral reef and tropical fish, 4K')">🌊 Ocean</span>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.chip').forEach(c=>{
+  c.addEventListener('click',()=>c.classList.toggle('on'));
+});
+
+function setP(t){
+  document.getElementById('prompt').value=t;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function newImg(){
+  document.getElementById('prompt').value='';
+  document.getElementById('img-area').style.display='none';
+  document.getElementById('err').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function getStyle(){
+  return [...document.querySelectorAll('.chip.on')].map(c=>c.dataset.v).join(', ');
+}
+
+function gen(){
+  const p=document.getElementById('prompt').value.trim();
+  if(!p){alert('Pehle prompt likhein!');return;}
+
+  const style=getStyle();
+  const sz=document.getElementById('size').value.split('x');
+  const w=sz[0], h=sz[1];
+  const full=encodeURIComponent([p, style, 'high quality, detailed'].filter(Boolean).join(', '));
+  const seed=Math.floor(Math.random()*999999);
+  const url=`https://image.pollinations.ai/prompt/${full}?width=${w}&height=${h}&seed=${seed}&nologo=true&model=flux`;
+
+  const btn=document.getElementById('genbtn');
+  btn.disabled=true;
+  document.getElementById('loader').style.display='block';
+  document.getElementById('img-area').style.display='none';
+  document.getElementById('err').style.display='none';
+
+  let done=false;
+  const timer=setTimeout(()=>{
+    if(!done){done=true;showErr(url);}
+  },35000);
+
+  const img=new Image();
+  img.onload=()=>{
+    if(done)return;
+    done=true;
+    clearTimeout(timer);
+    document.getElementById('out-img').src=url;
+    document.getElementById('dl').href=url;
+    document.getElementById('loader').style.display='none';
+    document.getElementById('img-area').style.display='block';
+    btn.disabled=false;
+    document.getElementById('img-area').scrollIntoView({behavior:'smooth'});
+  };
+  img.onerror=()=>{
+    if(done)return;
+    done=true;
+    clearTimeout(timer);
+    showErr(url);
+  };
+  img.src=url;
+}
+
+function showErr(url){
+  document.getElementById('loader').style.display='none';
+  document.getElementById('genbtn').disabled=false;
+  document.getElementById('err').innerHTML=
+    'Server busy hai ya slow internet hai.<br><br>'+
+    '<a href="'+url+'" target="_blank" style="color:#38bdf8;font-weight:bold">✦ Yahan tap karo — image seedhi khuleg</a>';
+  document.getElementById('err').style.display='block';
+}
+</script>
+</body>
+</html>
